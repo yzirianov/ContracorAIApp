@@ -15,4 +15,10 @@ public class Contractor
     public string Website { get; set; } = string.Empty;
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+
+    // Yelp data (null for seeded/local contractors)
+    public string? YelpBusinessId { get; set; }
+    public double YelpRating { get; set; }
+    public int YelpReviewCount { get; set; }
+    public string YelpUrl { get; set; } = string.Empty;
 }

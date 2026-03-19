@@ -434,6 +434,9 @@ a:hover { text-decoration: underline; }
     border-radius: 18px;
     width: 100%;
     max-width: 480px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
     box-shadow: 0 25px 60px rgba(0,0,0,.25);
     overflow: hidden;
     animation: cf-slide-up .2s ease;
@@ -481,7 +484,7 @@ a:hover { text-decoration: underline; }
 }
 .cf-modal-close:hover { color: #334155; }
 
-.cf-modal-body { padding: 1.25rem 1.5rem 1.5rem; }
+.cf-modal-body { padding: 1.25rem 1.5rem 1.5rem; overflow-y: auto; flex: 1; }
 
 .cf-modal-distance {
     display: inline-flex;

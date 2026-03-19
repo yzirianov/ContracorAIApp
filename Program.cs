@@ -22,6 +22,11 @@ builder.Services.AddHttpClient<GeocodingService>(client =>
     client.BaseAddress = new Uri("https://api.zippopotam.us/");
 });
 
+builder.Services.AddHttpClient<YelpService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.yelp.com/v3/");
+});
+
 // Identity
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
 {
@@ -71,6 +76,33 @@ using (var scope = app.Services.CreateScope())
             while (reader.Read())
                 if (reader.GetString(1) == "Language") { hasLanguage = true; break; }
             if (!hasLanguage) needsRecreate = true;
+        }
+
+        // Add Yelp columns to Contractors if missing (no data wipe needed)
+        if (!needsRecreate)
+        {
+            cmd.CommandText = "PRAGMA table_info(Contractors)";
+            using var cr = cmd.ExecuteReader();
+            bool hasYelpId = false;
+            while (cr.Read())
+                if (cr.GetString(1) == "YelpBusinessId") { hasYelpId = true; break; }
+
+            if (!hasYelpId)
+            {
+                var migrations = new[]
+                {
+                    "ALTER TABLE Contractors ADD COLUMN \"YelpBusinessId\" TEXT",
+                    "ALTER TABLE Contractors ADD COLUMN \"YelpRating\" REAL NOT NULL DEFAULT 0.0",
+                    "ALTER TABLE Contractors ADD COLUMN \"YelpReviewCount\" INTEGER NOT NULL DEFAULT 0",
+                    "ALTER TABLE Contractors ADD COLUMN \"YelpUrl\" TEXT NOT NULL DEFAULT ''"
+                };
+                foreach (var sql in migrations)
+                {
+                    using var a = probe.CreateCommand();
+                    a.CommandText = sql;
+                    a.ExecuteNonQuery();
+                }
+            }
         }
     }
 
