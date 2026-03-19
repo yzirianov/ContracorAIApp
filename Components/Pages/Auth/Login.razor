@@ -1,0 +1,42 @@
+@page "/login"
+@using ContractorFinder.Services
+@inject Localizer L
+
+<PageTitle>@L.LoginTitle — ContractorFinder</PageTitle>
+
+<div class="cf-auth-page">
+    <div class="cf-auth-card">
+        <div class="cf-auth-header">
+            <h2 class="cf-auth-title">@L.LoginTitle</h2>
+            <p class="cf-auth-sub">@L.LoginSubtitle</p>
+        </div>
+
+        <div class="cf-auth-body">
+            @if (Error != null)
+            {
+                <div class="alert cf-alert-warning mb-3">@L.LoginError</div>
+            }
+
+            <form action="/account/login" method="post">
+                <AntiforgeryToken />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">@L.LoginEmail</label>
+                    <input type="email" name="email" class="form-control" placeholder="you@example.com" required />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">@L.LoginPassword</label>
+                    <input type="password" name="password" class="form-control" placeholder="••••••••" required />
+                </div>
+                <button type="submit" class="btn btn-cf-search btn-lg w-100 mb-3">@L.LoginBtn</button>
+            </form>
+
+            <p class="text-center text-muted small mb-0">
+                @L.LoginNoAccount<a href="/register">@L.LoginCreate</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+}

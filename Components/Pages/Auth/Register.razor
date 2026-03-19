@@ -1,0 +1,50 @@
+@page "/register"
+@using ContractorFinder.Services
+@inject Localizer L
+
+<PageTitle>@L.RegTitle — ContractorFinder</PageTitle>
+
+<div class="cf-auth-page">
+    <div class="cf-auth-card">
+        <div class="cf-auth-header">
+            <h2 class="cf-auth-title">@L.RegTitle</h2>
+            <p class="cf-auth-sub">@L.RegSubtitle</p>
+        </div>
+
+        <div class="cf-auth-body">
+            @if (Error != null)
+            {
+                <div class="alert cf-alert-warning mb-3">@Uri.UnescapeDataString(Error)</div>
+            }
+
+            <form action="/account/register" method="post">
+                <AntiforgeryToken />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">@L.RegDisplayName</label>
+                    <input type="text" name="displayName" class="form-control" placeholder="Your name" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">@L.LoginEmail</label>
+                    <input type="email" name="email" class="form-control" placeholder="you@example.com" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">@L.LoginPassword <span class="text-muted fw-normal">@L.RegPassHint</span></label>
+                    <input type="password" name="password" class="form-control" placeholder="••••••••" required />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">@L.RegConfirm</label>
+                    <input type="password" name="confirmPassword" class="form-control" placeholder="••••••••" required />
+                </div>
+                <button type="submit" class="btn btn-cf-search btn-lg w-100 mb-3">@L.RegBtn</button>
+            </form>
+
+            <p class="text-center text-muted small mb-0">
+                @L.RegHasAccount<a href="/login">@L.RegSignIn</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+}

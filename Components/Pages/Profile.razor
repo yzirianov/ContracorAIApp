@@ -1,0 +1,178 @@
+@page "/profile"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using ContractorFinder.Data
+@using ContractorFinder.Models
+@using ContractorFinder.Services
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthState
+@inject UserManager<ApplicationUser> UserManager
+@inject AppDbContext Db
+@inject NavigationManager Navigation
+@inject UserPreferencesService Prefs
+@inject Localizer L
+@rendermode InteractiveServer
+
+<PageTitle>@L.ProfileTitle — ContractorFinder</PageTitle>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+
+            @if (user != null)
+            {
+                <!-- Profile header -->
+                <div class="cf-profile-header mb-4">
+                    <div class="cf-avatar">@GetInitial()</div>
+                    <div>
+                        <h3 class="mb-0 fw-bold">@(string.IsNullOrEmpty(user.DisplayName) ? user.Email : user.DisplayName)</h3>
+                        <p class="text-muted mb-0 small">@user.Email</p>
+                    </div>
+                </div>
+
+                <!-- Search history -->
+                <div class="cf-section-title mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="me-2">
+                        <path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654zm1.22.943a8 8 0 0 0-.654-.463l.556-.831q.496.35.952.767zm.488 1.154a7 7 0 0 0-.227-.374l.76-.648q.333.47.599.983zm.344 1.139a8 8 0 0 0-.065-.377l.961-.22q.112.511.164 1.038zm.038 1.17V8h-1l.002-.039a8 8 0 0 0-.065-.795l.964-.187q.069.452.1.911zm-.188 1.832-.961-.22q.109-.476.131-.961l.996.09a9 9 0 0 1-.166.091zm-.567 1.585-.76-.648q.24-.361.41-.745l.91.419a8 8 0 0 1-.56.974zm-1.065 1.303-.556-.831q.328-.243.617-.52l.695.72a9 9 0 0 1-.756.631zm-1.458.952-.493-.87q.418-.236.793-.52l.623.782a9 9 0 0 1-.923.608zm-1.707.595-.219-.976q.499-.112.972-.29l.358.934a9 9 0 0 1-1.111.332zm-1.88.199-.054-.998a8 8 0 0 0 1.002-.117l.17.985a9 9 0 0 1-1.118.13zm-1.64-.114a9 9 0 0 1-1.107-.154l.17-.985q.478.083.967.117zm-1.576-.453a9 9 0 0 1-1.007-.463l.493-.87q.448.254.924.424zm-1.423-.865a9 9 0 0 1-.792-.611l.624-.782q.328.262.683.482zm-1.088-1.19a9 9 0 0 1-.546-.93l.91-.419q.198.43.447.825zm-.64-1.536a9 9 0 0 1-.266-1.021l.977-.17q.09.52.252.999zm-.154-1.783a9 9 0 0 1 .004-1.002l.997.083a8 8 0 0 0-.003.919zm.22-1.748q.096-.505.27-.985l.94.342a8 8 0 0 0-.234.853zm.71-1.558q.245-.46.554-.876l.8.6a8 8 0 0 0-.48.758zm1.13-1.287q.37-.37.798-.676l.589.808a8 8 0 0 0-.692.587z"/>
+                        <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71z"/>
+                    </svg>
+                    @L.RecentSearches
+                </div>
+
+                @if (history == null)
+                {
+                    <div class="text-center py-4"><span class="spinner-border text-primary"></span></div>
+                }
+                else if (history.Count == 0)
+                {
+                    <div class="cf-empty-state">
+                        <div class="cf-empty-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+                            </svg>
+                        </div>
+                        <p class="text-muted">@L.NoSearches <a href="/">@L.StartSearch</a></p>
+                    </div>
+                }
+                else
+                {
+                    <div class="cf-history-list">
+                        @foreach (var item in history)
+                        {
+                            <div class="cf-history-item" @onclick="() => RepeatSearch(item)">
+                                <div class="cf-history-left">
+                                    <span class="cf-history-postal">@item.PostalCode</span>
+                                    <span class="cf-history-type">@L.TranslateType(item.ContractorType)</span>
+                                </div>
+                                <div class="cf-history-right">
+                                    <span class="cf-history-count">@item.ResultCount @L.Results</span>
+                                    <span class="cf-history-date">@L.FormatDate(item.SearchedAt.ToLocalTime())</span>
+                                </div>
+                                <div class="cf-history-arrow">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                        <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- Preferences -->
+                <div class="cf-section-title mt-5 mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="me-2">
+                        <path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654zm1.22.943a8 8 0 0 0-.654-.463l.556-.831q.496.35.952.767zm.488 1.154a7 7 0 0 0-.227-.374l.76-.648q.333.47.599.983zm.344 1.139a8 8 0 0 0-.065-.377l.961-.22q.112.511.164 1.038zm.038 1.17V8h-1l.002-.039a8 8 0 0 0-.065-.795l.964-.187q.069.452.1.911zm-.188 1.832-.961-.22q.109-.476.131-.961l.996.09a9 9 0 0 1-.166.091zm-.567 1.585-.76-.648q.24-.361.41-.745l.91.419a8 8 0 0 1-.56.974zm-1.065 1.303-.556-.831q.328-.243.617-.52l.695.72a9 9 0 0 1-.756.631zm-1.458.952-.493-.87q.418-.236.793-.52l.623.782a9 9 0 0 1-.923.608zm-1.707.595-.219-.976q.499-.112.972-.29l.358.934a9 9 0 0 1-1.111.332zm-1.88.199-.054-.998a8 8 0 0 0 1.002-.117l.17.985a9 9 0 0 1-1.118.13zm-1.64-.114a9 9 0 0 1-1.107-.154l.17-.985q.478.083.967.117zm-1.576-.453a9 9 0 0 1-1.007-.463l.493-.87q.448.254.924.424zm-1.423-.865a9 9 0 0 1-.792-.611l.624-.782q.328.262.683.482zm-1.088-1.19a9 9 0 0 1-.546-.93l.91-.419q.198.43.447.825zm-.64-1.536a9 9 0 0 1-.266-1.021l.977-.17q.09.52.252.999zm-.154-1.783a9 9 0 0 1 .004-1.002l.997.083a8 8 0 0 0-.003.919zm.22-1.748q.096-.505.27-.985l.94.342a8 8 0 0 0-.234.853zm.71-1.558q.245-.46.554-.876l.8.6a8 8 0 0 0-.48.758zm1.13-1.287q.37-.37.798-.676l.589.808a8 8 0 0 0-.692.587z"/>
+                        <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71z"/>
+                    </svg>
+                    @L.SettingsTitle
+                </div>
+
+                <div class="cf-prefs-card">
+                    <form action="/account/preferences" method="post">
+                        <AntiforgeryToken />
+
+                        <!-- Theme picker -->
+                        <div class="mb-4">
+                            <label class="cf-pref-label">@L.ThemeLabel</label>
+                            <div class="cf-theme-swatches">
+                                @foreach (var t in new[] {
+                                    ("default", "#2563eb", L.ThemeDefault),
+                                    ("ocean",   "#0891b2", L.ThemeOcean),
+                                    ("forest",  "#16a34a", L.ThemeForest),
+                                    ("sunset",  "#ea580c", L.ThemeSunset),
+                                    ("dark",    "#334155", L.ThemeDark)
+                                })
+                                {
+                                    <label class="cf-swatch-label">
+                                        <input type="radio" name="theme" value="@t.Item1"
+                                               checked="@(user!.Theme == t.Item1 ? "checked" : null)" class="d-none" />
+                                        <span class="cf-swatch @(user!.Theme == t.Item1 ? "active" : "")"
+                                              style="background: @t.Item2" title="@t.Item3"></span>
+                                        <span class="cf-swatch-name">@t.Item3</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Language toggle -->
+                        <div class="mb-4">
+                            <label class="cf-pref-label">@L.LangLabel</label>
+                            <div class="cf-lang-toggle">
+                                <label class="cf-lang-option @(user!.Language == "en" ? "active" : "")">
+                                    <input type="radio" name="language" value="en"
+                                           checked="@(user!.Language == "en" ? "checked" : null)" class="d-none" />
+                                    🇺🇸 English
+                                </label>
+                                <label class="cf-lang-option @(user!.Language == "fr" ? "active" : "")">
+                                    <input type="radio" name="language" value="fr"
+                                           checked="@(user!.Language == "fr" ? "checked" : null)" class="d-none" />
+                                    🇫🇷 Français
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-cf-search w-100">@L.SaveBtn</button>
+                        @if (Saved != null)
+                        {
+                            <div class="text-success text-center mt-2 small fw-semibold">@L.Saved</div>
+                        }
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Saved { get; set; }
+
+    private ApplicationUser? user;
+    private List<SearchHistory>? history;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        user = await UserManager.GetUserAsync(authState.User);
+        if (user == null) { Navigation.NavigateTo("/login"); return; }
+
+        history = await Db.SearchHistories
+            .Where(h => h.UserId == user.Id)
+            .OrderByDescending(h => h.SearchedAt)
+            .Take(20)
+            .ToListAsync();
+    }
+
+    private string GetInitial()
+    {
+        if (!string.IsNullOrEmpty(user?.DisplayName)) return user.DisplayName[0].ToString().ToUpper();
+        if (!string.IsNullOrEmpty(user?.Email)) return user.Email[0].ToString().ToUpper();
+        return "?";
+    }
+
+    private void RepeatSearch(SearchHistory item)
+    {
+        Navigation.NavigateTo($"/?postal={Uri.EscapeDataString(item.PostalCode)}&type={Uri.EscapeDataString(item.ContractorType)}");
+    }
+}

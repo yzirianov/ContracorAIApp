@@ -1,0 +1,76 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using ContractorFinder.Models
+@using ContractorFinder.Services
+@inject UserPreferencesService Prefs
+@inject Localizer L
+@inject AuthenticationStateProvider AuthState
+@inject UserManager<ApplicationUser> UserManager
+
+<div class="cf-theme-root theme-@Prefs.Theme">
+
+<nav class="cf-navbar">
+    <div class="container cf-navbar-inner">
+        <a href="/" class="cf-brand">
+            <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" fill="currentColor" viewBox="0 0 16 16" class="me-2">
+                <path d="M1 0 0 1l2.2 3.081a1 1 0 0 0 .815.419h.07a1 1 0 0 1 .708.293l2.675 2.675-2.617 2.654A3.003 3.003 0 0 0 0 13a3 3 0 1 0 5.878-.851l2.654-2.617.968.968-.305.914a1 1 0 0 0 .242 1.023l3.27 3.27a.997.997 0 0 0 1.414 0l1.586-1.586a.997.997 0 0 0 0-1.414l-3.27-3.27a1 1 0 0 0-1.023-.242L10.5 9.5l-.96-.96 2.68-2.643A3.005 3.005 0 0 0 16 3q0-.405-.102-.777l-2.14 2.141L12 4l-.364-1.757L13.777.102a3 3 0 0 0-3.675 3.68L7.462 6.46 4.793 3.793a1 1 0 0 1-.293-.707v-.071a1 1 0 0 0-.419-.814zm9.646 10.646a.5.5 0 0 1 .708 0l2.914 2.915a.5.5 0 0 1-.707.707l-2.915-2.914a.5.5 0 0 1 0-.708M3 11l.471.242.529.026.287.445.445.287.026.529L5 13l-.242.471-.026.529-.445.287-.287.445-.529.026L3 15l-.471-.242-.529-.026-.287-.445-.445-.287-.026-.529L1 13l.242-.471.026-.529.445-.287.287-.445.529-.026z"/>
+            </svg>
+            ContractorFinder
+        </a>
+
+        <div class="cf-nav-right">
+            <AuthorizeView>
+                <Authorized>
+                    <a href="/profile" class="cf-nav-link">
+                        <span class="cf-nav-avatar">@context.User.Identity?.Name?[0].ToString().ToUpper()</span>
+                        <span class="cf-nav-username d-none d-md-inline">@context.User.Identity?.Name</span>
+                    </a>
+                    <form action="/account/logout" method="post" class="d-inline">
+                        <AntiforgeryToken />
+                        <button type="submit" class="cf-nav-logout">@L.SignOut</button>
+                    </form>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/login" class="cf-nav-link">@L.SignIn</a>
+                    <a href="/register" class="btn cf-btn-nav-register">@L.Register</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
+</nav>
+
+<main class="cf-main">
+    @Body
+</main>
+
+<footer class="cf-footer">
+    <div class="container text-center">
+        <p class="mb-0">ContractorFinder &mdash; @L.FooterText</p>
+    </div>
+</footer>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">&#x2715;</span>
+</div>
+
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        if (auth.User.Identity?.IsAuthenticated == true)
+        {
+            var user = await UserManager.GetUserAsync(auth.User);
+            if (user != null)
+                Prefs.Apply(user.Theme, user.Language);
+        }
+        Prefs.OnChange += StateHasChanged;
+    }
+
+    public void Dispose() => Prefs.OnChange -= StateHasChanged;
+}
